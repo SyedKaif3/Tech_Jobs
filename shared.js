@@ -3,6 +3,7 @@ window.JOBINDEX = {
   SAVED_KEY: "ji_saved_jobs",
   SAVED_DATA_KEY: "ji_saved_jobs_data",
   FOLLOW_KEY: "ji_followed_ninja",
+  THEME_KEY: "ji_theme",
 
   CURATED_ROLES: [
     {
@@ -52,22 +53,6 @@ window.JOBINDEX = {
       tags: ["Creator Retainer", "YouTube", "Reels"],
       url: "https://theinfluencerprogram.com/youtube-sponsorships/tech/",
       description: "Active AI & SaaS brand campaigns paying creators per 1,000 views ($2–$5/1K) or flat video fees ($100/video to $900–$2,400/mo)."
-    },
-    {
-      id: "promo-flawpilot",
-      title: "FlawPilot Creator Rewards Program",
-      company: "FlawPilot",
-      location: "Global / Remote",
-      salary: "Paid per 1K views (up to $100/video)",
-      category: "creator-promo",
-      track: "ai",
-      isPromo: true,
-      remote: true,
-      source: "FlawPilot",
-      date: "2026-12-07",
-      tags: ["Creator Rewards", "1K+ Views", "PayPal"],
-      url: "https://flawpilot.com/creator-rewards",
-      description: "Publish product-focused AI content, reach 1,000+ verified views, and get paid via PayPal or bank transfer."
     },
     {
       id: "promo-hackmamba",
@@ -271,7 +256,23 @@ window.JOBINDEX = {
     });
   },
 
+  initTheme() {
+    const saved = localStorage.getItem(this.THEME_KEY) || "light";
+    document.documentElement.dataset.theme = saved;
+    const btn = document.getElementById("theme-toggle");
+    if (btn) {
+      btn.textContent = saved === "dark" ? "WHITE MODE" : "DARK MODE";
+      btn.addEventListener("click", () => {
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem(this.THEME_KEY, next);
+        btn.textContent = next === "dark" ? "WHITE MODE" : "DARK MODE";
+      });
+    }
+  },
+
   initHeader() {
+    this.initTheme();
     this.syncSavedBadge();
     const toggle = document.getElementById("menu-toggle");
     const nav = document.getElementById("main-nav");

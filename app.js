@@ -28,6 +28,38 @@ function stripHtml(html) {
   return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
 }
 
+function isEnglishJob(title = "", desc = "") {
+  const sample = `${title} ${desc.slice(0, 600)}`.toLowerCase();
+  if (/\((?:m\/w\/d|w\/m\/d|m\/f\/d|d\/m\/w|m\/w\/x)\)/i.test(title)) return false;
+  if (/[äöüß]/i.test(sample)) return false;
+  if (/\b(wir suchen|deine aufgaben|unser team|vollzeit|teilzeit|kenntnisse|erfahrung|bewerbung|gesucht|entwickler|berater)\b/i.test(sample)) {
+    return false;
+  }
+  return true;
+}
+
+function buildSummaryBullets(job) {
+  const bullets = [
+    `Track: ${job.isPromo ? "Paid Creator Promo" : job.track === "ai" ? "AI Niche" : "Digital Skills & IT"} (${job.remote ? "Remote" : "On-site"})`,
+    `Pay / Terms: ${job.salary || "See source listing"}`
+  ];
+  const clean = (job.description || "").replace(/\s+/g, " ").trim();
+  if (clean) {
+    const parts = clean
+      .split(/(?<=[.!?])\s+|\s*[•●▪\-–—]\s+/)
+      .map((s) => s.trim())
+      .filter((s) => s.length >= 24 && !/^(apply|click|location|salary|job type)/i.test(s));
+    for (const p of parts.slice(0, 3)) {
+      const short = p.length > 115 ? `${p.slice(0, 112).trim()}...` : p;
+      bullets.push(short);
+    }
+  }
+  if (bullets.length < 3) {
+    bullets.push(`Source: ${job.source} — click Apply to view full requirements.`);
+  }
+  return bullets;
+}
+
 function isAiNiche(title = "", rawCat = "", tags = []) {
   const hay = `${title} ${rawCat} ${tags.join(" ")}`.toLowerCase();
   return AI_KEYWORDS.some((k) => hay.includes(k));
@@ -51,7 +83,9 @@ async function fetchRemotive() {
   const res = await fetch("https://remotive.com/api/remote-jobs?limit=300");
   if (!res.ok) throw new Error("Remotive failed");
   const data = await res.json();
-  return (data.jobs || []).map((j) => {
+  return (data.jobs || [])
+    .filter((j) => isEnglishJob(j.title, j.description || ""))
+    .map((j) => {
     const tags = Array.isArray(j.tags) ? j.tags.slice(0, 3) : [];
     const ai = isAiNiche(j.title, j.category, tags);
     return {
@@ -78,7 +112,7 @@ async function fetchArbeitnowPage(page) {
   if (!res.ok) throw new Error(`Arbeitnow p${page} failed`);
   const data = await res.json();
   return (data.data || [])
-    .filter((j) => isDigitalOrTechRole(j.title, "", j.tags || []))
+    .filter((j) => isDigitalOrTechRole(j.title, "", j.tags || []) && isEnglishJob(j.title, j.description || ""))
     .map((j) => {
       const tags = Array.isArray(j.tags) ? j.tags.slice(0, 3) : [];
       const ai = isAiNiche(j.title, "", tags);
@@ -106,7 +140,7 @@ async function fetchRemoteOK() {
   if (!res.ok) throw new Error("RemoteOK failed");
   const data = await res.json();
   return (Array.isArray(data) ? data.slice(1, 280) : [])
-    .filter((j) => j && j.position && isDigitalOrTechRole(j.position, "", j.tags || []))
+    .filter((j) => j && j.position && isDigitalOrTechRole(j.position, "", j.tags || []) && isEnglishJob(j.position, j.description || ""))
     .map((j) => {
       const tags = Array.isArray(j.tags) ? j.tags.slice(0, 3) : [];
       const ai = isAiNiche(j.position, "", tags);
@@ -135,7 +169,7 @@ async function fetchJobicy() {
   if (!res.ok) throw new Error("Jobicy failed");
   const data = await res.json();
   return (data.jobs || [])
-    .filter((j) => isDigitalOrTechRole(j.jobTitle, (j.jobIndustry || []).join(" "), []))
+    .filter((j) => isDigitalOrTechRole(j.jobTitle, (j.jobIndustry || []).join(" "), []) && isEnglishJob(j.jobTitle, j.jobDescription || j.jobExcerpt || ""))
     .map((j) => {
       const ind = Array.isArray(j.jobIndustry) ? j.jobIndustry.slice(0, 2) : [];
       const ai = isAiNiche(j.jobTitle, ind.join(" "), []);
@@ -171,6 +205,8 @@ async function loadJobs() {
     fetchArbeitnowPage(4),
     fetchArbeitnowPage(5),
     fetchArbeitnowPage(6),
+    fetchArbeitnowPage(7),
+    fetchArbeitnowPage(8),
     fetchRemoteOK(),
     fetchJobicy()
   ]);
@@ -227,7 +263,14 @@ function getFilteredJobs() {
 function openJobDialog(job) {
   document.getElementById("dialog-meta").textContent = `${job.company} · ${job.location} · ${job.source}`;
   document.getElementById("dialog-title").textContent = job.title;
-  document.getElementById("dialog-description").textContent = job.description;
+
+  const bulletsEl = document.getElementById("dialog-bullets");
+  bulletsEl.replaceChildren();
+  buildSummaryBullets(job).forEach((line) => {
+    const li = document.createElement("li");
+    li.textContent = line;
+    bulletsEl.appendChild(li);
+  });
 
   const tagsEl = document.getElementById("dialog-tags");
   tagsEl.replaceChildren();

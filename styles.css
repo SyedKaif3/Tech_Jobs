@@ -9,6 +9,16 @@
   --radius: 2px;
 }
 
+[data-theme="dark"] {
+  --bg: #0a0a0a;
+  --surface: #0a0a0a;
+  --surface-alt: #161616;
+  --ink: #ffffff;
+  --muted: #a3a3a3;
+  --border: #2e2e2e;
+  --border-strong: #ffffff;
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -205,8 +215,16 @@ button.menu-toggle {
   color: var(--bg);
 }
 
-.btn-solid:hover {
-  background: #262626;
+[data-theme="dark"] .btn-solid:hover {
+  background: #e5e5e5;
+}
+
+[data-theme="dark"] .card:hover {
+  box-shadow: 4px 4px 0 var(--ink);
+}
+
+[data-theme="dark"] .gate-card {
+  box-shadow: 8px 8px 0 var(--ink);
 }
 
 .btn-outline {
@@ -719,13 +737,20 @@ dialog::backdrop {
   gap: 0.4rem;
 }
 
-.dialog-body {
+.dialog-bullets {
   margin: 0;
+  padding-left: 1.2rem;
   overflow-y: auto;
-  color: #262626;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
   font-size: 0.92rem;
-  white-space: pre-line;
-  padding-right: 0.3rem;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.dialog-bullets li {
+  padding-left: 0.2rem;
 }
 
 .dialog-footer {
