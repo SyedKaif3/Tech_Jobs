@@ -548,8 +548,8 @@ body.is-locked > footer {
   border-radius: var(--radius);
   background: var(--surface);
   border: 1.5px solid var(--border);
-  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
-  animation: fadeSlideUp 0.25s ease both;
+  transition: border-color 0.1s ease, transform 0.1s ease, box-shadow 0.1s ease;
+  animation: fadeSlideUp 0.14s ease both;
 }
 
 .card:hover {

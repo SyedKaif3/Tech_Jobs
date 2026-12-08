@@ -5,6 +5,8 @@ const AI_KEYWORDS = [
 ];
 
 const PAGE_SIZE = 60;
+const CACHE_KEY = "ji_jobs_cache_v1";
+const CACHE_TTL_MS = 15 * 60 * 1000;
 
 const state = {
   jobs: [],
@@ -79,38 +81,40 @@ function isDigitalOrTechRole(title = "", rawCat = "", tags = []) {
   return /ai|ml|llm|software|dev|engineer|code|python|react|node|java|cloud|devops|data|cyber|security|it |sysadmin|network|qa|test|design|ui|ux|product|marketing|seo|growth|tech|support|analyst|architect|frontend|backend|fullstack|mobile|ios|android/.test(hay);
 }
 
+async function fetchWithTimeout(url, ms = 6500) {
+  const res = await fetch(url, { signal: AbortSignal.timeout(ms) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 async function fetchRemotive() {
-  const res = await fetch("https://remotive.com/api/remote-jobs?limit=300");
-  if (!res.ok) throw new Error("Remotive failed");
-  const data = await res.json();
+  const data = await fetchWithTimeout("https://remotive.com/api/remote-jobs?limit=250");
   return (data.jobs || [])
     .filter((j) => isEnglishJob(j.title, j.description || ""))
     .map((j) => {
-    const tags = Array.isArray(j.tags) ? j.tags.slice(0, 3) : [];
-    const ai = isAiNiche(j.title, j.category, tags);
-    return {
-      id: `remotive-${j.id}`,
-      title: j.title,
-      company: j.company_name,
-      location: j.candidate_required_location || "Remote",
-      salary: j.salary || "Not disclosed",
-      category: detectCategory(j.title, j.category, tags),
-      track: ai ? "ai" : "digital",
-      isPromo: false,
-      remote: true,
-      source: "Remotive",
-      date: (j.publication_date || "").slice(0, 10),
-      tags: tags.length ? tags : [j.category || "Tech"],
-      url: j.url,
-      description: stripHtml(j.description)
-    };
-  });
+      const tags = Array.isArray(j.tags) ? j.tags.slice(0, 3) : [];
+      const ai = isAiNiche(j.title, j.category, tags);
+      return {
+        id: `remotive-${j.id}`,
+        title: j.title,
+        company: j.company_name,
+        location: j.candidate_required_location || "Remote",
+        salary: j.salary || "Not disclosed",
+        category: detectCategory(j.title, j.category, tags),
+        track: ai ? "ai" : "digital",
+        isPromo: false,
+        remote: true,
+        source: "Remotive",
+        date: (j.publication_date || "").slice(0, 10),
+        tags: tags.length ? tags : [j.category || "Tech"],
+        url: j.url,
+        description: stripHtml(j.description)
+      };
+    });
 }
 
 async function fetchArbeitnowPage(page) {
-  const res = await fetch(`https://www.arbeitnow.com/api/job-board-api?page=${page}`);
-  if (!res.ok) throw new Error(`Arbeitnow p${page} failed`);
-  const data = await res.json();
+  const data = await fetchWithTimeout(`https://www.arbeitnow.com/api/job-board-api?page=${page}`);
   return (data.data || [])
     .filter((j) => isDigitalOrTechRole(j.title, "", j.tags || []) && isEnglishJob(j.title, j.description || ""))
     .map((j) => {
@@ -136,9 +140,7 @@ async function fetchArbeitnowPage(page) {
 }
 
 async function fetchRemoteOK() {
-  const res = await fetch("https://remoteok.com/api");
-  if (!res.ok) throw new Error("RemoteOK failed");
-  const data = await res.json();
+  const data = await fetchWithTimeout("https://remoteok.com/api");
   return (Array.isArray(data) ? data.slice(1, 280) : [])
     .filter((j) => j && j.position && isDigitalOrTechRole(j.position, "", j.tags || []) && isEnglishJob(j.position, j.description || ""))
     .map((j) => {
@@ -165,9 +167,7 @@ async function fetchRemoteOK() {
 }
 
 async function fetchJobicy() {
-  const res = await fetch("https://jobicy.com/api/v2/remote-jobs?count=50");
-  if (!res.ok) throw new Error("Jobicy failed");
-  const data = await res.json();
+  const data = await fetchWithTimeout("https://jobicy.com/api/v2/remote-jobs?count=50");
   return (data.jobs || [])
     .filter((j) => isDigitalOrTechRole(j.jobTitle, (j.jobIndustry || []).join(" "), []) && isEnglishJob(j.jobTitle, j.jobDescription || j.jobExcerpt || ""))
     .map((j) => {
@@ -195,38 +195,76 @@ async function fetchJobicy() {
     });
 }
 
-async function loadJobs() {
-  summaryEl.textContent = "Fetching 1,000+ live roles across 4 job APIs...";
-  const results = await Promise.allSettled([
+function mergeJobs(incoming) {
+  const seen = new Set(state.jobs.map((j) => `${j.title.toLowerCase()}::${j.company.toLowerCase()}`));
+  let added = 0;
+  for (const job of incoming) {
+    const key = `${job.title.toLowerCase()}::${job.company.toLowerCase()}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    state.jobs.push(job);
+    added += 1;
+  }
+  return added;
+}
+
+function saveJobsCache() {
+  try {
+    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), jobs: state.jobs }));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+async function loadJobs(forceRefresh = false) {
+  // 1. Instant render from curated roles + session cache
+  if (!forceRefresh) {
+    try {
+      const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
+      if (cached && Date.now() - cached.ts < CACHE_TTL_MS && Array.isArray(cached.jobs) && cached.jobs.length > 20) {
+        state.jobs = cached.jobs;
+        render();
+        return;
+      }
+    } catch {
+      // Ignore corrupt cache
+    }
+  }
+
+  state.jobs = [...window.JOBINDEX.CURATED_ROLES];
+  render();
+
+  // 2. Stream each API progressively as soon as it resolves
+  const fetchers = [
     fetchRemotive(),
+    fetchRemoteOK(),
+    fetchJobicy(),
     fetchArbeitnowPage(1),
     fetchArbeitnowPage(2),
     fetchArbeitnowPage(3),
     fetchArbeitnowPage(4),
     fetchArbeitnowPage(5),
-    fetchArbeitnowPage(6),
-    fetchArbeitnowPage(7),
-    fetchArbeitnowPage(8),
-    fetchRemoteOK(),
-    fetchJobicy()
-  ]);
+    fetchArbeitnowPage(6)
+  ];
 
-  const seen = new Set();
-  const merged = [];
-  for (const job of window.JOBINDEX.CURATED_ROLES) {
-    seen.add(`${job.title.toLowerCase()}::${job.company.toLowerCase()}`);
-    merged.push(job);
-  }
-  for (const r of results) {
-    if (r.status !== "fulfilled") continue;
-    for (const job of r.value) {
-      const key = `${job.title.toLowerCase()}::${job.company.toLowerCase()}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
-      merged.push(job);
-    }
-  }
-  state.jobs = merged;
+  let renderScheduled = false;
+  const scheduleRender = () => {
+    if (renderScheduled) return;
+    renderScheduled = true;
+    requestAnimationFrame(() => {
+      renderScheduled = false;
+      render();
+    });
+  };
+
+  await Promise.allSettled(
+    fetchers.map((p) =>
+      p.then((items) => {
+        if (mergeJobs(items) > 0) scheduleRender();
+      })
+    )
+  );
+  saveJobsCache();
   render();
 }
 
@@ -326,10 +364,9 @@ function render() {
   }
 
   const frag = document.createDocumentFragment();
-  visibleJobs.forEach((job, idx) => {
+  visibleJobs.forEach((job) => {
     const card = document.createElement("article");
     card.className = "card";
-    card.style.animationDelay = `${Math.min(idx * 18, 220)}ms`;
 
     const header = document.createElement("header");
     const topRow = document.createElement("div");
@@ -478,7 +515,7 @@ loadMoreBtn.addEventListener("click", () => {
   render();
 });
 
-document.getElementById("refresh-btn").addEventListener("click", loadJobs);
+document.getElementById("refresh-btn").addEventListener("click", () => loadJobs(true));
 
 if (!("closedBy" in HTMLDialogElement.prototype)) {
   dialogEl.addEventListener("click", (event) => {
