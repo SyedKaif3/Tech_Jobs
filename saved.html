@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobIndex — Saved Roles</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">JI</span>
+        <div>
+          <p class="brand-title">JOBINDEX</p>
+          <p class="brand-sub">AI · DIGITAL SKILLS · IT · CREATOR SPONSORSHIPS</p>
+        </div>
+      </a>
+
+      <button type="button" id="menu-toggle" class="btn btn-outline menu-toggle" aria-expanded="false" aria-controls="main-nav">
+        MENU
+      </button>
+
+      <nav id="main-nav" class="main-nav" aria-label="Primary navigation">
+        <a href="index.html" class="nav-link">LIVE JOBS</a>
+        <a href="creators.html" class="nav-link">CREATOR PROMOS</a>
+        <a href="sources.html" class="nav-link">JOB BOARDS</a>
+        <a href="saved.html" class="nav-link is-active">SAVED (<span data-saved-count>0</span>)</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="clear-saved-btn" class="btn btn-outline">CLEAR ALL</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>Saved Roles &amp; Applications.</h1>
+        <p>Your bookmarked AI, Digital Skills, IT, and Creator Paid Promo listings synced across all pages.</p>
+      </div>
+    </section>
+
+    <section class="stats-bar">
+      <p id="saved-summary">0 SAVED ROLES</p>
+    </section>
+
+    <section id="saved-grid" class="jobs-grid" aria-label="Saved jobs"></section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>JOBINDEX · Saved Roles Tracker.</p>
+    </div>
+  </footer>
+
+  <script src="shared.js" defer></script>
+  <script src="saved.js" defer></script>
+</body>
+</html>

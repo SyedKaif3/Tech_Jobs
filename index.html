@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JobIndex — 1000+ AI, IT &amp; Creator Paid Promo Jobs</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="is-locked">
+  <div id="gate-overlay" class="gate-overlay" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+    <div class="gate-card">
+      <span class="gate-badge">ACCESS REQUIRED</span>
+      <h2 id="gate-title">Follow @NINJA____1 on X to unlock JobIndex</h2>
+      <p>Get instant access to 1,200+ live AI, Digital Skills, IT &amp; Paid Creator Promo listings.</p>
+      <a id="gate-follow-btn" href="https://x.com/NINJA____1" target="_blank" rel="noopener noreferrer" class="btn btn-solid">
+        FOLLOW @NINJA____1 TO UNLOCK ↗
+      </a>
+      <p id="gate-status" class="gate-status"></p>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark" aria-hidden="true">JI</span>
+        <div>
+          <p class="brand-title">JOBINDEX</p>
+          <p class="brand-sub">AI · DIGITAL SKILLS · IT · CREATOR SPONSORSHIPS</p>
+        </div>
+      </a>
+
+      <button type="button" id="menu-toggle" class="btn btn-outline menu-toggle" aria-expanded="false" aria-controls="main-nav">
+        MENU
+      </button>
+
+      <nav id="main-nav" class="main-nav" aria-label="Primary navigation">
+        <a href="index.html" class="nav-link is-active">LIVE JOBS</a>
+        <a href="creators.html" class="nav-link">CREATOR PROMOS</a>
+        <a href="sources.html" class="nav-link">JOB BOARDS</a>
+        <a href="saved.html" class="nav-link">SAVED (<span data-saved-count>0</span>)</a>
+      </nav>
+
+      <div class="header-actions">
+        <button type="button" id="refresh-btn" class="btn btn-outline">REFRESH FEED</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero" aria-label="Search and filter jobs">
+      <div class="hero-copy">
+        <h1>AI, Digital Skills &amp; Creator Paid Promo Jobs.</h1>
+        <p><span class="live-dot" aria-hidden="true"></span>1,200+ live roles aggregated from RemoteOK, Remotive, Arbeitnow, Jobicy, FrontierJobs, and active AI brand sponsorships.</p>
+      </div>
+
+      <div class="metrics-row" aria-label="Live board metrics">
+        <div class="metric-box">
+          <span id="metric-total" class="metric-val">—</span>
+          <span class="metric-label">TOTAL LIVE ROLES</span>
+        </div>
+        <div class="metric-box">
+          <span id="metric-ai" class="metric-val">—</span>
+          <span class="metric-label">AI &amp; CREATOR PROMOS</span>
+        </div>
+        <div class="metric-box">
+          <span id="metric-digital" class="metric-val">—</span>
+          <span class="metric-label">DIGITAL SKILLS &amp; IT</span>
+        </div>
+        <div class="metric-box">
+          <span class="metric-val">4 APIs</span>
+          <span class="metric-label">REAL-TIME SOURCES</span>
+        </div>
+      </div>
+
+      <form class="search-bar" id="search-form" role="search">
+        <label class="visually-hidden" for="search-input">Search jobs by title, company, or skill</label>
+        <input
+          id="search-input"
+          type="search"
+          placeholder="Filter by role, skill, stack, or sponsor (e.g. AI, Python, DevOps, UGC, React)..."
+          autocomplete="off"
+        >
+        <button type="submit" class="btn btn-solid">SEARCH</button>
+      </form>
+
+      <div class="track-tabs" role="tablist" aria-label="Job tracks">
+        <button type="button" class="tab-btn is-active" data-track="all" role="tab" aria-selected="true">ALL ROLES</button>
+        <button type="button" class="tab-btn" data-track="ai" role="tab" aria-selected="false">AI &amp; CREATOR PROMOS</button>
+        <button type="button" class="tab-btn" data-track="digital" role="tab" aria-selected="false">DIGITAL SKILLS &amp; IT</button>
+        <button type="button" class="tab-btn" data-track="saved" role="tab" aria-selected="false">SAVED</button>
+      </div>
+
+      <div class="category-pills" aria-label="Category filters">
+        <button type="button" class="pill is-active" data-cat="all">All</button>
+        <button type="button" class="pill" data-cat="ai-ml">AI &amp; ML</button>
+        <button type="button" class="pill" data-cat="creator-promo">Creator Paid Promos</button>
+        <button type="button" class="pill" data-cat="software-it">Software &amp; IT</button>
+        <button type="button" class="pill" data-cat="data-cloud">Data &amp; Cloud</button>
+        <button type="button" class="pill" data-cat="design-product">Design &amp; Product</button>
+        <button type="button" class="pill" data-cat="marketing-growth">Marketing &amp; Growth</button>
+        <button type="button" class="pill" data-cat="remote">Remote Only</button>
+      </div>
+    </section>
+
+    <section class="stats-bar" aria-live="polite">
+      <p id="results-summary">Loading live listings...</p>
+      <div class="sort-wrap">
+        <label for="sort-select">SORT:</label>
+        <select id="sort-select">
+          <option value="newest">Newest First</option>
+          <option value="ai-first">AI &amp; Creator First</option>
+          <option value="company">Company (A–Z)</option>
+        </select>
+      </div>
+    </section>
+
+    <section id="jobs-grid" class="jobs-grid" aria-label="Job listings"></section>
+    <div class="load-more-wrap">
+      <button type="button" id="load-more-btn" class="btn btn-outline" hidden>LOAD MORE ROLES</button>
+    </div>
+  </main>
+
+  <dialog id="job-dialog" closedby="any" aria-labelledby="dialog-title">
+    <header class="dialog-header">
+      <div>
+        <p id="dialog-meta" class="dialog-meta"></p>
+        <h1 id="dialog-title"></h1>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn btn-outline" aria-label="Close job details">CLOSE</button>
+      </form>
+    </header>
+    <div id="dialog-tags" class="dialog-tags"></div>
+    <p id="dialog-description" class="dialog-body"></p>
+    <footer class="dialog-footer">
+      <button type="button" id="dialog-save-btn" class="btn btn-outline">SAVE</button>
+      <a id="dialog-apply-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-solid">APPLY ON SOURCE ↗</a>
+    </footer>
+  </dialog>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>JOBINDEX · Live aggregation from RemoteOK, Remotive, Arbeitnow, Jobicy, FrontierJobs &amp; AI Sponsor Boards.</p>
+    </div>
+  </footer>
+
+  <script src="shared.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
