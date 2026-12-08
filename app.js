@@ -26,8 +26,12 @@ const dialogEl = document.getElementById("job-dialog");
 
 function stripHtml(html) {
   if (!html) return "Open the source link for full job details and application instructions.";
-  const doc = new DOMParser().parseFromString(html, "text/html");
-  return (doc.body.textContent || "").replace(/\s+/g, " ").trim();
+  return String(html)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z#0-9]+;/gi, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 420);
 }
 
 function isEnglishJob(title = "", desc = "") {
@@ -210,18 +214,18 @@ function mergeJobs(incoming) {
 
 function saveJobsCache() {
   try {
-    sessionStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), jobs: state.jobs }));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ts: Date.now(), jobs: state.jobs }));
   } catch {
     // Ignore storage quota errors
   }
 }
 
 async function loadJobs(forceRefresh = false) {
-  // 1. Instant render from curated roles + session cache
+  // 1. Instant render from localStorage cache (works across tabs)
   if (!forceRefresh) {
     try {
-      const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || "null");
-      if (cached && Date.now() - cached.ts < CACHE_TTL_MS && Array.isArray(cached.jobs) && cached.jobs.length > 20) {
+      const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+      if (cached && Date.now() - cached.ts < CACHE_TTL_MS && Array.isArray(cached.jobs) && cached.jobs.length > 50) {
         state.jobs = cached.jobs;
         render();
         return;
@@ -229,22 +233,29 @@ async function loadJobs(forceRefresh = false) {
     } catch {
       // Ignore corrupt cache
     }
+
+    // 2. Cold visit: load same-origin seed-jobs.json in <50ms for instant 890+ roles
+    state.jobs = [...window.JOBINDEX.CURATED_ROLES];
+    try {
+      const seed = await fetchWithTimeout("seed-jobs.json", 3000);
+      if (Array.isArray(seed)) mergeJobs(seed);
+    } catch {
+      // Fall back to curated roles if seed missing
+    }
+    render();
+    saveJobsCache();
+  } else {
+    state.jobs = [...window.JOBINDEX.CURATED_ROLES];
+    render();
   }
 
-  state.jobs = [...window.JOBINDEX.CURATED_ROLES];
-  render();
-
-  // 2. Stream each API progressively as soon as it resolves
+  // 3. Background live sync (fast endpoints only, non-blocking)
   const fetchers = [
     fetchRemotive(),
     fetchRemoteOK(),
     fetchJobicy(),
     fetchArbeitnowPage(1),
-    fetchArbeitnowPage(2),
-    fetchArbeitnowPage(3),
-    fetchArbeitnowPage(4),
-    fetchArbeitnowPage(5),
-    fetchArbeitnowPage(6)
+    fetchArbeitnowPage(2)
   ];
 
   let renderScheduled = false;
